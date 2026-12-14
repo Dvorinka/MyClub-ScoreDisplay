@@ -53,6 +53,70 @@
       });
     };
 
+    // Scale the center time/score numbers up to the largest size that still fits
+    const fitCenterNumbers = () => {
+      const stage = document.querySelector('.split-stage');
+      const timeEl = document.getElementById('split-time');
+      const scoreEl = document.querySelector('.split-score');
+      const hs = document.getElementById('split-homeScore');
+      const as = document.getElementById('split-awayScore');
+      const sep = scoreEl ? scoreEl.querySelector('.split-sep') : null;
+      const left = document.querySelector('.split-left');
+      const right = document.querySelector('.split-right');
+      if (!stage || !timeEl || !scoreEl || !hs || !as || !sep || !left || !right) return;
+
+      const colGap = parseFloat(getComputedStyle(stage).columnGap) || 0;
+      const innerGap = parseFloat(getComputedStyle(scoreEl).columnGap) || 0;
+      const stageW = stage.clientWidth;
+      const maxScore = Math.min(window.innerHeight * 0.42, stageW * 0.36, 760);
+      const maxTime = Math.min(window.innerHeight * 0.30, stageW * 0.26, 540);
+      const minScore = 40;
+      const minTime = 26;
+
+      const setScore = (f) => {
+        hs.style.fontSize = f + 'px';
+        as.style.fontSize = f + 'px';
+        sep.style.fontSize = (f * 0.62) + 'px';
+      };
+      const setTime = (f) => { timeEl.style.fontSize = f + 'px'; };
+      const overflows = () => stage.scrollWidth > stage.clientWidth + 1;
+
+      setScore(maxScore);
+      setTime(maxTime);
+      void stage.offsetWidth;
+      if (!overflows()) return; // already at max and fits
+
+      // While the stage overflows, the side columns sit at their minimum
+      // content width, giving the true maximum width for the center column.
+      const avail = stageW - colGap * 2 - left.offsetWidth - right.offsetWidth;
+      if (avail <= 0) { setScore(minScore); setTime(minTime); return; }
+
+      const solve = (set, measure, fMax, fMin) => {
+        let lo = fMin, hi = fMax;
+        set(hi);
+        if (measure() <= avail - 2) return; // max already fits
+        for (let i = 0; i < 12; i++) {
+          const mid = (lo + hi) / 2;
+          set(mid);
+          if (measure() <= avail - 2) lo = mid; else hi = mid;
+        }
+        set(lo);
+      };
+
+      solve(setScore,
+            () => hs.offsetWidth + as.offsetWidth + sep.offsetWidth + innerGap * 2,
+            maxScore, minScore);
+      solve(setTime, () => timeEl.offsetWidth, maxTime, minTime);
+    };
+
+    let lastFitKey = '';
+    fitCenterNumbers();
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { lastFitKey = ''; fitCenterNumbers(); }, 150);
+    });
+
     // Load sponsors and build marquee bar
     async function loadSponsorsBar() {
       try {
@@ -155,6 +219,13 @@
       if (sal && rightLogo) sal.src = rightLogo; else if (sal) sal.removeAttribute('src');
       paintFouls('split-home-fouls', Math.max(0, Math.min(5, homeFouls)));
       paintFouls('split-away-fouls', Math.max(0, Math.min(5, awayFouls)));
+
+      // re-fit center numbers when score value or timer length changes
+      const fitKey = `${leftScore}-${rightScore}|${String(timer).length}`;
+      if (fitKey !== lastFitKey) {
+        lastFitKey = fitKey;
+        fitCenterNumbers();
+      }
 
       // ensure split layout is visible (single style)
       const split = document.getElementById('layout-split');
