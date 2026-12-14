@@ -6,7 +6,7 @@
   <title>Tabule</title>
   <link rel="stylesheet" href="style.css">
   </head>
-<body>
+<body class="overlay">
   <div id="layout-split" class="split">
     <div class="split-stage">
       <div class="split-team split-left">
@@ -89,7 +89,7 @@
       const overflows = () => stage.scrollWidth > stage.clientWidth + 1;
 
       setScore(maxScore);
-      setTime(Math.min(maxScore * 1.15, window.innerHeight * 0.44, 680));
+      setTime(Math.min(maxScore * 1.35, window.innerHeight * 0.50, 740));
       void stage.offsetWidth;
       if (!overflows()) return; // already at max and fits
 
@@ -112,8 +112,8 @@
       };
 
       const fScore = solve(setScore, () => scoreEl.offsetWidth, maxScore, minScore);
-      // time is the biggest element: up to ~15% larger than the score digits
-      const maxTime = Math.min(fScore * 1.15, window.innerHeight * 0.44, 680);
+      // time is the biggest element: up to ~35% larger than the score digits
+      const maxTime = Math.min(fScore * 1.35, window.innerHeight * 0.50, 740);
       solve(setTime, () => timeEl.offsetWidth, Math.max(maxTime, minTime), minTime);
     };
 
