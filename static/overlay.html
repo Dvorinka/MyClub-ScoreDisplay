@@ -10,6 +10,7 @@
   <div id="layout-split" class="split">
     <div class="split-stage">
       <div class="split-team split-left">
+        <img id="team-homeLogo" class="split-team-logo" alt="">
         <div id="split-homeName" class="split-name">Domácí</div>
         <div class="split-fouls" id="split-home-fouls">
           <span class="foul-dot"></span>
@@ -24,6 +25,7 @@
         <div class="split-score"><img id="split-homeLogo" class="split-logo" alt="" style="display:none"><span id="split-homeScore">0</span><span class="split-sep">-</span><span id="split-awayScore">0</span><img id="split-awayLogo" class="split-logo" alt="" style="display:none"></div>
       </div>
       <div class="split-team split-right">
+        <img id="team-awayLogo" class="split-team-logo" alt="">
         <div id="split-awayName" class="split-name">Hosté</div>
         <div class="split-fouls" id="split-away-fouls">
           <span class="foul-dot"></span>
@@ -44,6 +46,10 @@
   </div>
 
   <script>
+    // Layout variants (demo for client): ?layout=scorelogos|bundle|clean|biglogos
+    const LAYOUT = (new URLSearchParams(location.search).get('layout') || 'scorelogos').toLowerCase();
+    document.body.classList.add('lay-' + LAYOUT);
+
     const paintFouls = (elId, count) => {
       const dots = document.querySelectorAll(`#${elId} .foul-dot`);
       dots.forEach((d,i)=>{
@@ -221,6 +227,12 @@
       if (sal && rightLogo) sal.src = rightLogo; else if (sal) sal.removeAttribute('src');
       if (shl) shl.style.display = leftLogo ? '' : 'none';
       if (sal) sal.style.display = rightLogo ? '' : 'none';
+      const tsh = document.getElementById('team-homeLogo');
+      const tsa = document.getElementById('team-awayLogo');
+      if (tsh && leftLogo) tsh.src = leftLogo; else if (tsh) tsh.removeAttribute('src');
+      if (tsa && rightLogo) tsa.src = rightLogo; else if (tsa) tsa.removeAttribute('src');
+      if (tsh) tsh.style.display = leftLogo ? '' : 'none';
+      if (tsa) tsa.style.display = rightLogo ? '' : 'none';
       paintFouls('split-home-fouls', Math.max(0, Math.min(5, homeFouls)));
       paintFouls('split-away-fouls', Math.max(0, Math.min(5, awayFouls)));
 
