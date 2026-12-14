@@ -517,7 +517,7 @@ func averageHex(img image.Image) string {
 	stepX := 1
 	stepY := 1
 	// aim up to ~160k samples
-	for (w/stepX)*(h/stepY) > 155550 {
+	for (w/stepX)*(h/stepY) > 160000 {
 		if stepX <= stepY {
 			stepX *= 2
 		} else {
