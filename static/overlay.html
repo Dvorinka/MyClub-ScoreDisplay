@@ -10,7 +10,6 @@
   <div id="layout-split" class="split">
     <div class="split-stage">
       <div class="split-team split-left">
-        <img id="split-homeLogo" class="split-logo" alt="" src="">
         <div id="split-homeName" class="split-name">Domácí</div>
         <div class="split-fouls" id="split-home-fouls">
           <span class="foul-dot"></span>
@@ -22,10 +21,9 @@
       </div>
       <div class="split-center">
         <div id="split-time" class="split-time">00:00</div>
-        <div class="split-score"><span id="split-homeScore">0</span><span class="split-sep">-</span><span id="split-awayScore">0</span></div>
+        <div class="split-score"><img id="split-homeLogo" class="split-logo" alt="" style="display:none"><span id="split-homeScore">0</span><span class="split-sep">-</span><span id="split-awayScore">0</span><img id="split-awayLogo" class="split-logo" alt="" style="display:none"></div>
       </div>
       <div class="split-team split-right">
-        <img id="split-awayLogo" class="split-logo" alt="" src="">
         <div id="split-awayName" class="split-name">Hosté</div>
         <div class="split-fouls" id="split-away-fouls">
           <span class="foul-dot"></span>
@@ -61,15 +59,15 @@
       const hs = document.getElementById('split-homeScore');
       const as = document.getElementById('split-awayScore');
       const sep = scoreEl ? scoreEl.querySelector('.split-sep') : null;
+      const shl = document.getElementById('split-homeLogo');
+      const sal = document.getElementById('split-awayLogo');
       const left = document.querySelector('.split-left');
       const right = document.querySelector('.split-right');
-      if (!stage || !timeEl || !scoreEl || !hs || !as || !sep || !left || !right) return;
+      if (!stage || !timeEl || !scoreEl || !hs || !as || !sep || !shl || !sal || !left || !right) return;
 
       const colGap = parseFloat(getComputedStyle(stage).columnGap) || 0;
-      const innerGap = parseFloat(getComputedStyle(scoreEl).columnGap) || 0;
       const stageW = stage.clientWidth;
-      const maxScore = Math.min(window.innerHeight * 0.42, stageW * 0.36, 760);
-      const maxTime = Math.min(window.innerHeight * 0.30, stageW * 0.26, 540);
+      const maxScore = Math.min(window.innerHeight * 0.34, stageW * 0.34, 720);
       const minScore = 40;
       const minTime = 26;
 
@@ -77,12 +75,15 @@
         hs.style.fontSize = f + 'px';
         as.style.fontSize = f + 'px';
         sep.style.fontSize = (f * 0.62) + 'px';
+        const logo = f * 0.8; // logos stay smaller than the digits
+        shl.style.width = shl.style.height = logo + 'px';
+        sal.style.width = sal.style.height = logo + 'px';
       };
       const setTime = (f) => { timeEl.style.fontSize = f + 'px'; };
       const overflows = () => stage.scrollWidth > stage.clientWidth + 1;
 
       setScore(maxScore);
-      setTime(maxTime);
+      setTime(Math.min(maxScore * 1.15, window.innerHeight * 0.44, 680));
       void stage.offsetWidth;
       if (!overflows()) return; // already at max and fits
 
@@ -94,19 +95,20 @@
       const solve = (set, measure, fMax, fMin) => {
         let lo = fMin, hi = fMax;
         set(hi);
-        if (measure() <= avail - 2) return; // max already fits
+        if (measure() <= avail - 2) return hi; // max already fits
         for (let i = 0; i < 12; i++) {
           const mid = (lo + hi) / 2;
           set(mid);
           if (measure() <= avail - 2) lo = mid; else hi = mid;
         }
         set(lo);
+        return lo;
       };
 
-      solve(setScore,
-            () => hs.offsetWidth + as.offsetWidth + sep.offsetWidth + innerGap * 2,
-            maxScore, minScore);
-      solve(setTime, () => timeEl.offsetWidth, maxTime, minTime);
+      const fScore = solve(setScore, () => scoreEl.offsetWidth, maxScore, minScore);
+      // time is the biggest element: up to ~15% larger than the score digits
+      const maxTime = Math.min(fScore * 1.15, window.innerHeight * 0.44, 680);
+      solve(setTime, () => timeEl.offsetWidth, Math.max(maxTime, minTime), minTime);
     };
 
     let lastFitKey = '';
@@ -217,11 +219,13 @@
       const sal = document.getElementById('split-awayLogo');
       if (shl && leftLogo) shl.src = leftLogo; else if (shl) shl.removeAttribute('src');
       if (sal && rightLogo) sal.src = rightLogo; else if (sal) sal.removeAttribute('src');
+      if (shl) shl.style.display = leftLogo ? '' : 'none';
+      if (sal) sal.style.display = rightLogo ? '' : 'none';
       paintFouls('split-home-fouls', Math.max(0, Math.min(5, homeFouls)));
       paintFouls('split-away-fouls', Math.max(0, Math.min(5, awayFouls)));
 
-      // re-fit center numbers when score value or timer length changes
-      const fitKey = `${leftScore}-${rightScore}|${String(timer).length}`;
+      // re-fit center numbers when score value, timer length or logo presence changes
+      const fitKey = `${leftScore}-${rightScore}|${String(timer).length}|${leftLogo?1:0}${rightLogo?1:0}`;
       if (fitKey !== lastFitKey) {
         lastFitKey = fitKey;
         fitCenterNumbers();
