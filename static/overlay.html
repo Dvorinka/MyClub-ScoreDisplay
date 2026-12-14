@@ -47,7 +47,7 @@
 
   <script>
     // Layout variants (demo for client): ?layout=scorelogos|bundle|clean|biglogos
-    const LAYOUT = (new URLSearchParams(location.search).get('layout') || 'scorelogos').toLowerCase();
+    const LAYOUT = (new URLSearchParams(location.search).get('layout') || 'biglogos').toLowerCase();
     document.body.classList.add('lay-' + LAYOUT);
 
     const paintFouls = (elId, count) => {
