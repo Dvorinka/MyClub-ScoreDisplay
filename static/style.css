@@ -902,8 +902,8 @@ body {
   .overlay-logo {
     display: block;
     margin: 0 auto;
-    width: 62%;
-    max-width: 210px;
+    width: 58%;
+    max-width: 200px;
     height: auto;
     filter: brightness(0) saturate(0);
   }
