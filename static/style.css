@@ -14,6 +14,14 @@ body {
     justify-content: center;
   }
 
+  body.overlay {
+    overflow: hidden;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+  }
   .pill-wrapper {
     width: max-content;
     margin: 24px auto;
@@ -200,43 +208,38 @@ body {
   /* Split layout (two big sides, center time/score) */
   .split { width: 100%; }
   .split-stage {
-    width: min(92vw, 1600px);
+    width: min(98vw, 2600px);
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
     align-items: center;
-    gap: 85px;
-    margin: 24px auto;
+    gap: 40px;
+    margin: 12px auto;
   }
   .split-team { display: flex; flex-direction: column; align-items: center; gap: 16px; }
   .split-left .split-name { color: var(--home-color, #1e3a8a); }
   .split-right .split-name { color: var(--away-color, #2563eb); }
   .split-center { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .split-logo { width: clamp(180px, 22vw, 420px); height: clamp(180px, 22vw, 420px); object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.12)); }
+  .split-logo { width: clamp(40px, 9vh, 150px); height: clamp(40px, 9vh, 150px); object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.12)); }
   .split-name { font-weight: 900; font-size: clamp(28px, 5vw, 64px); letter-spacing: 0.5px; text-align: center; }
   .split-fouls { display: flex; gap: 10px; }
-  /* Logo centered above timer, no padding/margin, white bedding */
-  .time-logo {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin: 0;
-    padding: 0;
-    background: #ffffff;
-  }
-  .time-logo img {
-    display: block;
-    max-width: 120px;
-    height: auto;
-    margin: 0;
-    padding: 0;
-  }
+  .split-time { font-variant-numeric: tabular-nums; letter-spacing: 1px; font-weight: 900; font-size: clamp(56px, 50vh, 740px); color: #e60000; text-align: center; white-space: nowrap; }
+  .split-score { display: flex; align-items: center; justify-content: center; gap: 18px; font-weight: 900; color: #0f172a; padding: 0px 0px 40px 0px; white-space: nowrap; }
+  .split-score #split-homeScore, .split-score #split-awayScore { font-size: clamp(80px, 34vh, 720px); line-height: 1; }
+  .split-score .split-sep { font-size: clamp(56px, 21vh, 450px); opacity: 0.7; }
 
-  .split-time { font-variant-numeric: tabular-nums; letter-spacing: 1px; font-weight: 900; font-size: clamp(32px, 6vw, 98px); line-height: 1; color: #0f172a; text-align: center; }
-  .split-score { display: flex; align-items: baseline; justify-content: center; gap: 18px; font-weight: 900; color: #0f172a; padding: 0px 0px 80px 0px; }
-  .split-score #split-homeScore, .split-score #split-awayScore { font-size: clamp(48px, 10vw, 153px); line-height: 1; }
-  .split-score .split-sep { font-size: clamp(36px, 8vw, 100px); opacity: 0.7; }
+  /* Team logo in side column (only for bundle / biglogos layouts) */
+  .split-team-logo { display: none; width: clamp(80px, 14vh, 240px); height: clamp(80px, 14vh, 240px); object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.12)); }
+  /* Layout variants (selected via ?layout=...) */
+  .lay-bundle .split-team-logo { display: block; }
+  .lay-bundle .split-score .split-logo { display: none !important; }
+  .lay-bundle .split-name { font-size: clamp(24px, 3.8vw, 50px); }
+  .lay-clean .split-name { display: none; }
+  .lay-biglogos .split-name { display: none; }
+  .lay-biglogos .split-team-logo { display: block; width: clamp(140px, 26vh, 400px); height: clamp(140px, 26vh, 400px); }
+  .lay-biglogos .split-score .split-logo { display: none !important; }
+  .lay-biglogos .split-fouls { order: -1; }
   /* Fouls appearance in split (visible on white bg) */
-  .split .foul-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #cbd5e1; background: #f1f5f9; box-shadow: none; }
+  .split .foul-dot { width: clamp(22px, 4vh, 44px); height: clamp(22px, 4vh, 44px); border-radius: 50%; border: 3px solid #cbd5e1; background: #f1f5f9; box-shadow: none; }
   .split .foul-dot.active { background: #ef4444; border-color: #ef4444; }
 
   /* Sponsors bar */
@@ -387,6 +390,162 @@ body {
     z-index: 5;
   }
   body.admin .timer-controls button { flex: 1 1 auto; }
+
+  /* Manual time entry row inside timer controls */
+  .timer-manual {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #333;
+    margin-left: 10px;
+    white-space: nowrap;
+  }
+  .timer-manual label { margin: 0; font-size: 12px; color: #555; }
+  .timer-manual input {
+    width: 70px;
+    padding: 6px 8px;
+    font-size: 13px;
+    border: 1px solid #cfcfcf;
+    border-radius: 8px;
+    background: #fff;
+    color: #111;
+  }
+  .timer-manual button {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  body.admin .timer-controls .timer-manual button { background: #111; color: #fff; border-color: #111; }
+  body.admin .timer-controls .timer-manual button:hover { background: #222; }
+
+  /* Running indicator pill next to live time (ovladani) */
+  .timer-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 2px 8px;
+    margin-left: 8px;
+    border: 1px solid #e5e7eb;
+    background: #f3f4f6;
+    color: #374151;
+  }
+  .timer-status.running {
+    background: #dcfce7;
+    border-color: #86efac;
+    color: #166534;
+  }
+  .timer-status .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #9ca3af;
+  }
+  .timer-status.running .dot { background: #22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,0.2); }
+
+  /* Keyboard legend - always visible */
+  .keyboard-legend {
+    margin: 16px 0 8px;
+    padding: 12px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #f8fafc;
+  }
+  .keyboard-legend h3 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    color: #111;
+  }
+  .key-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    height: 40px;
+    border: 1px solid #cfcfcf;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #111;
+    font-weight: 700;
+    font-size: 15px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  }
+  .key-desc {
+    font-size: 13px;
+    color: #475569;
+    min-width: 110px;
+  }
+
+  /* Reset confirmation modal */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    backdrop-filter: blur(2px);
+  }
+  .modal-card {
+    position: relative;
+    z-index: 1;
+    width: min(420px, 92vw);
+    max-width: 420px;
+    padding: 24px;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.18);
+    text-align: center;
+  }
+  .modal-card h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    color: #111;
+  }
+  .modal-card p {
+    margin: 0 0 18px;
+    font-size: 14px;
+    color: #475569;
+    line-height: 1.5;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  .modal-actions button {
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid #cfcfcf;
+    background: #ffffff;
+    color: #111;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    min-width: 88px;
+  }
+  .modal-actions button:hover { background: #f8fafc; }
+  .modal-confirm {
+    background: #b91c1c;
+    color: #fff;
+    border-color: #b91c1c;
+  }
+  .modal-confirm:hover { background: #991b1b; }
 
   body.admin button {
     appearance: none;
@@ -734,3 +893,18 @@ body {
     }
     body.admin .quick-controls .score-box { order: -1; }
   }
+
+  /* Logo above time on overlay (centered, black, white bedding top/bottom) */
+  .time-logo {
+    text-align: center;
+    padding: 20px 0;
+  }
+  .overlay-logo {
+    display: block;
+    margin: 0 auto;
+    width: 58%;
+    max-width: 200px;
+    height: auto;
+    filter: brightness(0) saturate(0);
+  }
+  .kbd-hint { display: block; font-size: 0.65em; font-weight: 400; opacity: 0.55; margin-top: 2px; pointer-events: none; }

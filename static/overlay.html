@@ -6,11 +6,11 @@
   <title>Tabule</title>
   <link rel="stylesheet" href="style.css">
   </head>
-<body>
+<body class="overlay">
   <div id="layout-split" class="split">
     <div class="split-stage">
       <div class="split-team split-left">
-        <img id="split-homeLogo" class="split-logo" alt="" src="">
+        <img id="team-homeLogo" class="split-team-logo" alt="">
         <div id="split-homeName" class="split-name">Domácí</div>
         <div class="split-fouls" id="split-home-fouls">
           <span class="foul-dot"></span>
@@ -21,12 +21,12 @@
         </div>
       </div>
       <div class="split-center">
-        <div class="time-logo"><img src="logo.svg" alt="Logo"></div>
+        <div class="time-logo"><img src="logo.svg" alt="" class="overlay-logo"></div>
         <div id="split-time" class="split-time">00:00</div>
-        <div class="split-score"><span id="split-homeScore">0</span><span class="split-sep">-</span><span id="split-awayScore">0</span></div>
+        <div class="split-score"><img id="split-homeLogo" class="split-logo" alt="" style="display:none"><span id="split-homeScore">0</span><span class="split-sep">-</span><span id="split-awayScore">0</span><img id="split-awayLogo" class="split-logo" alt="" style="display:none"></div>
       </div>
       <div class="split-team split-right">
-        <img id="split-awayLogo" class="split-logo" alt="" src="">
+        <img id="team-awayLogo" class="split-team-logo" alt="">
         <div id="split-awayName" class="split-name">Hosté</div>
         <div class="split-fouls" id="split-away-fouls">
           <span class="foul-dot"></span>
@@ -47,12 +47,84 @@
   </div>
 
   <script>
+    // Layout variants (demo for client): ?layout=scorelogos|bundle|clean|biglogos
+    const LAYOUT = (new URLSearchParams(location.search).get('layout') || 'biglogos').toLowerCase();
+    document.body.classList.add('lay-' + LAYOUT);
+
     const paintFouls = (elId, count) => {
       const dots = document.querySelectorAll(`#${elId} .foul-dot`);
       dots.forEach((d,i)=>{
         if (i < (count||0)) d.classList.add('active'); else d.classList.remove('active');
       });
     };
+
+    // Scale the center time/score numbers up to the largest size that still fits
+    const fitCenterNumbers = () => {
+      const stage = document.querySelector('.split-stage');
+      const timeEl = document.getElementById('split-time');
+      const scoreEl = document.querySelector('.split-score');
+      const hs = document.getElementById('split-homeScore');
+      const as = document.getElementById('split-awayScore');
+      const sep = scoreEl ? scoreEl.querySelector('.split-sep') : null;
+      const shl = document.getElementById('split-homeLogo');
+      const sal = document.getElementById('split-awayLogo');
+      const left = document.querySelector('.split-left');
+      const right = document.querySelector('.split-right');
+      if (!stage || !timeEl || !scoreEl || !hs || !as || !sep || !shl || !sal || !left || !right) return;
+
+      const colGap = parseFloat(getComputedStyle(stage).columnGap) || 0;
+      const stageW = stage.clientWidth;
+      const maxScore = Math.min(window.innerHeight * 0.34, stageW * 0.34, 720);
+      const minScore = 40;
+      const minTime = 26;
+
+      const setScore = (f) => {
+        hs.style.fontSize = f + 'px';
+        as.style.fontSize = f + 'px';
+        sep.style.fontSize = (f * 0.62) + 'px';
+        const logo = f * 0.8; // logos stay smaller than the digits
+        shl.style.width = shl.style.height = logo + 'px';
+        sal.style.width = sal.style.height = logo + 'px';
+      };
+      const setTime = (f) => { timeEl.style.fontSize = f + 'px'; };
+      const overflows = () => stage.scrollWidth > stage.clientWidth + 1;
+
+      setScore(maxScore);
+      setTime(Math.min(maxScore * 1.35, window.innerHeight * 0.50, 740));
+      void stage.offsetWidth;
+      if (!overflows()) return; // already at max and fits
+
+      // While the stage overflows, the side columns sit at their minimum
+      // content width, giving the true maximum width for the center column.
+      const avail = stageW - colGap * 2 - left.offsetWidth - right.offsetWidth;
+      if (avail <= 0) { setScore(minScore); setTime(minTime); return; }
+
+      const solve = (set, measure, fMax, fMin) => {
+        let lo = fMin, hi = fMax;
+        set(hi);
+        if (measure() <= avail - 2) return hi; // max already fits
+        for (let i = 0; i < 12; i++) {
+          const mid = (lo + hi) / 2;
+          set(mid);
+          if (measure() <= avail - 2) lo = mid; else hi = mid;
+        }
+        set(lo);
+        return lo;
+      };
+
+      const fScore = solve(setScore, () => scoreEl.offsetWidth, maxScore, minScore);
+      // time is the biggest element: up to ~35% larger than the score digits
+      const maxTime = Math.min(fScore * 1.35, window.innerHeight * 0.50, 740);
+      solve(setTime, () => timeEl.offsetWidth, Math.max(maxTime, minTime), minTime);
+    };
+
+    let lastFitKey = '';
+    fitCenterNumbers();
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { lastFitKey = ''; fitCenterNumbers(); }, 150);
+    });
 
     // Load sponsors and build marquee bar
     async function loadSponsorsBar() {
@@ -154,8 +226,23 @@
       const sal = document.getElementById('split-awayLogo');
       if (shl && leftLogo) shl.src = leftLogo; else if (shl) shl.removeAttribute('src');
       if (sal && rightLogo) sal.src = rightLogo; else if (sal) sal.removeAttribute('src');
+      if (shl) shl.style.display = leftLogo ? '' : 'none';
+      if (sal) sal.style.display = rightLogo ? '' : 'none';
+      const tsh = document.getElementById('team-homeLogo');
+      const tsa = document.getElementById('team-awayLogo');
+      if (tsh && leftLogo) tsh.src = leftLogo; else if (tsh) tsh.removeAttribute('src');
+      if (tsa && rightLogo) tsa.src = rightLogo; else if (tsa) tsa.removeAttribute('src');
+      if (tsh) tsh.style.display = leftLogo ? '' : 'none';
+      if (tsa) tsa.style.display = rightLogo ? '' : 'none';
       paintFouls('split-home-fouls', Math.max(0, Math.min(5, homeFouls)));
       paintFouls('split-away-fouls', Math.max(0, Math.min(5, awayFouls)));
+
+      // re-fit center numbers when score value, timer length or logo presence changes
+      const fitKey = `${leftScore}-${rightScore}|${String(timer).length}|${leftLogo?1:0}${rightLogo?1:0}`;
+      if (fitKey !== lastFitKey) {
+        lastFitKey = fitKey;
+        fitCenterNumbers();
+      }
 
       // ensure split layout is visible (single style)
       const split = document.getElementById('layout-split');
