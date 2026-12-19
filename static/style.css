@@ -222,7 +222,7 @@ body {
   .split-logo { width: clamp(40px, 9vh, 150px); height: clamp(40px, 9vh, 150px); object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.12)); }
   .split-name { font-weight: 900; font-size: clamp(28px, 5vw, 64px); letter-spacing: 0.5px; text-align: center; }
   .split-fouls { display: flex; gap: 10px; }
-  .split-time { font-variant-numeric: tabular-nums; letter-spacing: 1px; font-weight: 900; font-size: clamp(56px, 50vh, 740px); color: #e60000; text-align: center; white-space: nowrap; }
+  .split-time { font-variant-numeric: tabular-nums; letter-spacing: 1px; font-weight: 900; font-size: clamp(56px, 50vh, 740px); line-height: 1; color: #e60000; text-align: center; white-space: nowrap; }
   .split-score { display: flex; align-items: center; justify-content: center; gap: 18px; font-weight: 900; color: #0f172a; padding: 0px 0px 40px 0px; white-space: nowrap; }
   .split-score #split-homeScore, .split-score #split-awayScore { font-size: clamp(80px, 34vh, 720px); line-height: 1; }
   .split-score .split-sep { font-size: clamp(56px, 21vh, 450px); opacity: 0.7; }
