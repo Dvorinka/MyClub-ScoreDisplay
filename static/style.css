@@ -206,25 +206,29 @@ body {
   }
 
   /* Split layout (two big sides, center time/score) */
-  .split { width: 100%; }
+  /* Fill the screen above the sponsors bar; the bar counts as the bottom edge */
+  .split { width: 100%; height: calc(100vh - var(--sponsors-h, 0px)); display: flex; align-self: flex-start; }
   .split-stage {
     width: min(98vw, 2600px);
     display: grid;
     grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
     align-items: center;
     gap: 40px;
-    margin: 12px auto;
+    margin: 0 auto;
+    height: 100%;
   }
   .split-team { display: flex; flex-direction: column; align-items: center; gap: 16px; }
   .split-left .split-name { color: var(--home-color, #1e3a8a); }
   .split-right .split-name { color: var(--away-color, #2563eb); }
-  .split-center { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  /* Equal visible space above the logo, logo-time, time-score and below the score */
+  .split-center { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; align-self: stretch; gap: 0; }
   .split-logo { width: clamp(40px, 9vh, 150px); height: clamp(40px, 9vh, 150px); object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.12)); }
   .split-name { font-weight: 900; font-size: clamp(28px, 5vw, 64px); letter-spacing: 0.5px; text-align: center; }
   .split-fouls { display: flex; gap: 10px; }
-  .split-time { font-variant-numeric: tabular-nums; letter-spacing: 1px; font-weight: 900; font-size: clamp(56px, 50vh, 740px); line-height: 1; color: #e60000; text-align: center; white-space: nowrap; }
-  .split-score { display: flex; align-items: center; justify-content: center; gap: 18px; font-weight: 900; color: #0f172a; padding: 0px 0px 40px 0px; white-space: nowrap; }
-  .split-score #split-homeScore, .split-score #split-awayScore { font-size: clamp(80px, 34vh, 720px); line-height: 1; }
+  .split-time { font-variant-numeric: tabular-nums; letter-spacing: 1px; font-weight: 900; font-size: clamp(56px, 50vh, 740px); line-height: 1; color: #e60000; text-align: center; white-space: nowrap;
+    margin: -0.128em 0 -0.137em; /* trim the font's blank space above/below the digits */ }
+  .split-score { display: flex; align-items: center; justify-content: center; gap: 18px; font-weight: 900; color: #0f172a; white-space: nowrap; }
+  .split-score #split-homeScore, .split-score #split-awayScore { font-size: clamp(80px, 34vh, 720px); line-height: 1; margin: -0.127em 0 -0.138em; }
   .split-score .split-sep { font-size: clamp(56px, 21vh, 450px); opacity: 0.7; }
 
   /* Team logo in side column (only for bundle / biglogos layouts) */
@@ -897,14 +901,14 @@ body {
   /* Logo above time on overlay (centered, black, white bedding top/bottom) */
   .time-logo {
     text-align: center;
-    padding: 20px 0;
+    padding: 0;
   }
   .overlay-logo {
     display: block;
-    margin: 0 auto;
-    width: 58%;
-    max-width: 200px;
+    --logo-size: clamp(56px, 10.75vh, 200px);
+    width: var(--logo-size);
     height: auto;
+    margin: calc(var(--logo-size) * -0.245) auto; /* logo.svg has 24.5% empty space top and bottom */
     filter: brightness(0) saturate(0);
   }
   .kbd-hint { display: block; font-size: 0.65em; font-weight: 400; opacity: 0.55; margin-top: 2px; pointer-events: none; }
