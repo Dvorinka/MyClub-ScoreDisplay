@@ -292,12 +292,13 @@ func saveHandler(w http.ResponseWriter, r *http.Request) {
 	if q.Filename == "" && r.Body != nil {
 		_ = json.NewDecoder(r.Body).Decode(&q)
 	}
-	name := sanitizeFilename(q.Filename)
+	name := normalizeSaveFilename(q.Filename)
 	if name == "" {
-		name = time.Now().Format("20060102-150405")
+		name = time.Now().Format("20060102-150405") + ".json"
 	}
-	if !strings.HasSuffix(strings.ToLower(name), ".json") {
-		name += ".json"
+	if isReservedSaveFilename(name) {
+		http.Error(w, "Tento název je vyhrazený", http.StatusBadRequest)
+		return
 	}
 	path := "saved/" + name
 	stateMu.Lock()
@@ -324,7 +325,7 @@ func listSavesHandler(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		name := e.Name()
-		if strings.HasSuffix(strings.ToLower(name), ".json") {
+		if strings.HasSuffix(strings.ToLower(name), ".json") && !isReservedSaveFilename(name) {
 			out = append(out, name)
 		}
 	}
@@ -334,13 +335,14 @@ func listSavesHandler(w http.ResponseWriter, r *http.Request) {
 
 // loadSavedHandler loads state from /saved/<filename>
 func loadSavedHandler(w http.ResponseWriter, r *http.Request) {
-	filename := sanitizeFilename(r.URL.Query().Get("filename"))
+	filename := normalizeSaveFilename(r.URL.Query().Get("filename"))
 	if filename == "" {
 		http.Error(w, "Chybí parametr filename", http.StatusBadRequest)
 		return
 	}
-	if !strings.HasSuffix(strings.ToLower(filename), ".json") {
-		filename += ".json"
+	if isReservedSaveFilename(filename) {
+		http.Error(w, "Tento soubor není uložený stav", http.StatusBadRequest)
+		return
 	}
 	path := "saved/" + filename
 	data, err := os.ReadFile(path)
@@ -353,6 +355,22 @@ func loadSavedHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Neplatný JSON", http.StatusBadRequest)
 		return
 	}
+
+	if syncIsOn() {
+		cfg, _ := getSyncStatus()
+		target := strings.TrimRight(cfg.Source, "/") + "/api/import"
+		resp, err := httpClient.Post(target, "application/json", bytes.NewReader(data))
+		if err != nil {
+			http.Error(w, "Sync zdroj nedostupný: "+err.Error(), http.StatusBadGateway)
+			return
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			http.Error(w, "Sync zdroj vrátil "+resp.Status, http.StatusBadGateway)
+			return
+		}
+	}
+
 	// Přepiš stav jako v importHandler
 	stateMu.Lock()
 	state = imported
@@ -396,13 +414,14 @@ func deleteSavedHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Metoda povolena jen DELETE/POST", http.StatusMethodNotAllowed)
 		return
 	}
-	filename := sanitizeFilename(r.URL.Query().Get("filename"))
+	filename := normalizeSaveFilename(r.URL.Query().Get("filename"))
 	if filename == "" {
 		http.Error(w, "Chybí parametr filename", http.StatusBadRequest)
 		return
 	}
-	if !strings.HasSuffix(strings.ToLower(filename), ".json") {
-		filename += ".json"
+	if isReservedSaveFilename(filename) {
+		http.Error(w, "Tento soubor není uložený stav", http.StatusBadRequest)
+		return
 	}
 	path := "saved/" + filename
 	if err := os.Remove(path); err != nil {
@@ -414,7 +433,58 @@ func deleteSavedHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	io.WriteString(w, `{"deleted":"` + filename + `"}`)
+	io.WriteString(w, `{"deleted":"`+filename+`"}`)
+}
+
+// renameSavedHandler renames a saved file without changing the live scoreboard state.
+func renameSavedHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Metoda povolena jen POST", http.StatusMethodNotAllowed)
+		return
+	}
+	type req struct {
+		OldName string `json:"oldName"`
+		NewName string `json:"newName"`
+	}
+	var q req
+	if err := json.NewDecoder(r.Body).Decode(&q); err != nil {
+		http.Error(w, "Bad JSON", http.StatusBadRequest)
+		return
+	}
+	oldName := normalizeSaveFilename(q.OldName)
+	newName := normalizeSaveFilename(q.NewName)
+	if oldName == "" || newName == "" {
+		http.Error(w, "Chybí název souboru", http.StatusBadRequest)
+		return
+	}
+	if isReservedSaveFilename(oldName) || isReservedSaveFilename(newName) {
+		http.Error(w, "Tento název je vyhrazený", http.StatusBadRequest)
+		return
+	}
+	if oldName == newName {
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, fmt.Sprintf(`{"renamed":"%s"}`, newName))
+		return
+	}
+	oldPath := "saved/" + oldName
+	newPath := "saved/" + newName
+	if _, err := os.Stat(newPath); err == nil {
+		http.Error(w, "Soubor s tímto názvem už existuje", http.StatusConflict)
+		return
+	} else if !os.IsNotExist(err) {
+		http.Error(w, "Nelze ověřit cílový soubor", http.StatusInternalServerError)
+		return
+	}
+	if err := os.Rename(oldPath, newPath); err != nil {
+		if os.IsNotExist(err) {
+			http.Error(w, "Soubor nenalezen", http.StatusNotFound)
+		} else {
+			http.Error(w, "Přejmenování selhalo", http.StatusInternalServerError)
+		}
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	io.WriteString(w, fmt.Sprintf(`{"renamed":"%s"}`, newName))
 }
 
 // swapSidesHandler toggles visual sides flipping only. It does NOT swap team data.
@@ -461,6 +531,21 @@ func sanitizeFilename(in string) string {
 		}
 	}
 	return b.String()
+}
+
+func normalizeSaveFilename(in string) string {
+	name := sanitizeFilename(in)
+	if name == "" {
+		return ""
+	}
+	if !strings.HasSuffix(strings.ToLower(name), ".json") {
+		name += ".json"
+	}
+	return name
+}
+
+func isReservedSaveFilename(name string) bool {
+	return strings.EqualFold(name, "sync.json")
 }
 
 // deriveColorsHandler derives average colors from provided image URLs.
@@ -683,6 +768,7 @@ func main() {
 	http.HandleFunc("/api/saves", listSavesHandler)
 	http.HandleFunc("/api/load", loadSavedHandler)
 	http.HandleFunc("/api/delete", deleteSavedHandler)
+	http.HandleFunc("/api/rename", renameSavedHandler)
 	// New: swap sides and start second half
 	http.HandleFunc("/api/swapSides", swapSidesHandler)
 	http.HandleFunc("/api/timer/secondHalf", startSecondHalfHandler)
@@ -889,18 +975,31 @@ func timerLoop() {
 	}
 }
 
-func parseTimerToSeconds(timer string) int {
-	// očekáváme tvar MM:SS
+func parseTimerStrict(timer string) (int, bool) {
+	// očekáváme tvar MM:SS; minuty mohou být i víceciferné
 	parts := strings.Split(timer, ":")
-	if len(parts) != 2 {
-		return 0
+	if len(parts) != 2 || parts[0] == "" || len(parts[1]) != 2 {
+		return 0, false
+	}
+	for _, r := range parts[0] + parts[1] {
+		if r < '0' || r > '9' {
+			return 0, false
+		}
 	}
 	m, err1 := strconv.Atoi(parts[0])
 	s, err2 := strconv.Atoi(parts[1])
-	if err1 != nil || err2 != nil || m < 0 || s < 0 || s >= 60 {
+	if err1 != nil || err2 != nil || s >= 60 {
+		return 0, false
+	}
+	return m*60 + s, true
+}
+
+func parseTimerToSeconds(timer string) int {
+	sec, ok := parseTimerStrict(timer)
+	if !ok {
 		return 0
 	}
-	return m*60 + s
+	return sec
 }
 
 func startTimerHandler(w http.ResponseWriter, r *http.Request) {
@@ -974,7 +1073,11 @@ func setTimerHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	sec := parseTimerToSeconds(q.Timer)
+	sec, ok := parseTimerStrict(q.Timer)
+	if !ok {
+		http.Error(w, "Neplatný formát času MM:SS", http.StatusBadRequest)
+		return
+	}
 	stateMu.Lock()
 	elapsedSeconds = sec
 	state.Timer = fmt.Sprintf("%02d:%02d", elapsedSeconds/60, elapsedSeconds%60)
@@ -990,6 +1093,9 @@ func setTimerHandler(w http.ResponseWriter, r *http.Request) {
 
 // --- Import dat ---
 func importHandler(w http.ResponseWriter, r *http.Request) {
+	if proxyToSource(w, r) {
+		return
+	}
 	// Podpora multipart uploadu i přímého JSON body
 	var data []byte
 	var err error
